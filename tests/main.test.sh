@@ -24,7 +24,7 @@ setup() {
 teardown() {
   nettoie_clamd_simulation
 
-  pkill -f "socat -r .* OPENSSL-LISTEN:"
+  pkill -f "OPENSSL-LISTEN:$PORT_A_EXPOSER"
 
   rm {.,..}/*.{crt,key,pem} 2>/dev/null
   rm --force socat.in.log
@@ -89,7 +89,21 @@ test_peut_etre_lance_pour_etre_expose_sur_un_domaine_precis() {
   assert_equals "$domaine" "$domaine_du_certificat"
 }
 
-test_journalise_les_informations_recues () {
+test_par_defaut_ne_journalise_pas_les_informations_recues () {
+  genere_authorite_de_certification ca.crt ca.key
+  genere_demande_de_signature_de_certificat_client client.key client.csr
+  signe_certificat_client ca.crt ca.key client.csr client.crt 2>/dev/null
+
+  run ca.crt "domaine.fr" "" >/dev/null &
+  sleep "$DELAI"
+
+  message="foo"
+  echo "$message" | openssl_client -key client.key -cert client.crt
+
+  assert_fail "grep $message socat.in.log"
+}
+
+test_peut_journaliser_les_informations_recues () {
   genere_authorite_de_certification ca.crt ca.key
   genere_demande_de_signature_de_certificat_client client.key client.csr
   signe_certificat_client ca.crt ca.key client.csr client.crt 2>/dev/null
