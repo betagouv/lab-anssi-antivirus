@@ -7,6 +7,9 @@
     shellcheck = {
       enable = true;
       external-sources = true;
+      excludes = [
+        ".envrc"
+      ];
     };
   };
 }
