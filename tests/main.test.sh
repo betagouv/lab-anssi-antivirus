@@ -48,11 +48,12 @@ test_un_client_sans_certificat_ne_peut_pas_parler_avec_clamd() {
 }
 
 test_un_client_avec_un_bon_certificat_peut_parler_avec_clamd() {
-  genere_authorite_de_certification ca.crt ca.key
+  genere_authorite_de_certification ca_client.crt ca_client.key
+  genere_authorite_de_certification ca_serveur.crt ca_serveur.key
   genere_demande_de_signature_de_certificat_client client.key client.csr
-  signe_certificat_client ca.crt ca.key client.csr client.crt 2>/dev/null
+  signe_certificat_client ca_client.crt ca_client.key client.csr client.crt 2>/dev/null
 
-  run ca.crt "domaine.fr" socat.in.log >/dev/null &
+  run ca_client.crt ca_serveur.crt ca_serveur.key "domaine.fr" socat.in.log &
   sleep "$DELAI"
 
   message="foo"

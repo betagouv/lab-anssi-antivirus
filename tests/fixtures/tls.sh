@@ -4,6 +4,7 @@
 source ../tls.sh
 
 genere_demande_de_signature_de_certificat_client() {
+  # TODO: Utiliser la fonction générique genere_demande_de_signature_de_certificat
   clef_client="$1"
   demande_de_signature_de_certificat_client="$2"
 
