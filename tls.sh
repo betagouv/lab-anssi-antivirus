@@ -45,19 +45,29 @@ genere_authorite_de_certification() {
     -subj "$SUBJECT_POUR_CLIENT"
 }
 
+_signe_certificat() {
+    certificat_ac="$1"
+    clef_ac="$2"
+    requete="$3"
+    certificat_signe="$4"
+    sujet="$5"
+
+    openssl req \
+      -x509 \
+      -in "$requete" \
+      -CA "$certificat_ac" \
+      -CAkey "$clef_ac" \
+      -out "$certificat_signe" \
+      -nodes \
+      -days 365 \
+      -subj "$sujet"
+}
+
 signe_certificat_client() {
   certificat_ac="$1"
   clef_ac="$2"
   requete_client="$3"
   certificat_client_signe="$4"
 
-  openssl req \
-    -x509 \
-    -in "$requete_client" \
-    -CA "$certificat_ac" \
-    -CAkey "$clef_ac" \
-    -out "$certificat_client_signe" \
-    -nodes \
-    -days 365 \
-    -subj "$SUBJECT_POUR_CLIENT"
+  _signe_certificat "$certificat_ac" "$clef_ac" "$requete_client" "$certificat_client_signe" "$SUBJECT_POUR_CLIENT"
 }
