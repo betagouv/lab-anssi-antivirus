@@ -116,3 +116,20 @@ test_peut_journaliser_les_informations_recues () {
 
   assert "grep $message socat.in.log"
 }
+
+test_peut_faire_transiter_de_gros_messages () {
+  genere_authorite_de_certification ca.crt ca.key
+  genere_demande_de_signature_de_certificat_client client.key client.csr
+  signe_certificat_client ca.crt ca.key client.csr client.crt 2>/dev/null
+
+  run ca.crt "domaine.fr" socat.in.log >/dev/null &
+  sleep "$DELAI"
+
+  number_of_bytes_of_message="$(echo 50M | numfmt --from=iec)"
+
+  head -c "$number_of_bytes_of_message" /dev/random > message.txt
+  cat message.txt | tls_client "key=client.key,cert=client.crt"
+
+  received_number_of_bytes="$(cat "$clamd_recu" | wc -c)"
+  assert "(( ""$received_number_of_bytes"" == ""$number_of_bytes_of_message"" ))"
+}
