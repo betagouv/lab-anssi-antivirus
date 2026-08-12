@@ -11,10 +11,10 @@ source ./fixtures/tls.sh
 
 # Pour éviter des soucis de concurrence,
 # on a besoin d'un petit délai au démarrage de la plomberie qui expose `clamav` en TLS avant de communiquer avec.
-DELAI=0.1
+DELAI=0.2
 
-openssl_client() {
-  openssl s_client -quiet -no_ign_eof -noservername -connect 127.0.0.1:4040 "$@" 2>/dev/null
+tls_client() {
+  socat STDIN "OPENSSL:127.0.0.1:4040,$1,verify=0" 2>/dev/null
 }
 
 setup() {
@@ -42,7 +42,7 @@ test_un_client_sans_certificat_ne_peut_pas_parler_avec_clamd() {
   sleep "$DELAI"
 
   message="foo"
-  echo "$message" | openssl_client
+  echo "$message" | tls_client
 
   assert_fail "grep $message $clamd_recu"
 }
@@ -56,7 +56,7 @@ test_un_client_avec_un_bon_certificat_peut_parler_avec_clamd() {
   sleep "$DELAI"
 
   message="foo"
-  echo "$message" | openssl_client -key client.key -cert client.crt
+  echo "$message" | tls_client "key=client.key,cert=client.crt"
 
   assert "grep $message $clamd_recu"
 }
@@ -72,7 +72,7 @@ test_un_client_avec_un_mauvais_certificat_ne_peut_pas_parler_avec_clamd() {
   sleep "$DELAI"
 
   message="foo"
-  echo "$message" | openssl_client -key client.key -cert client.crt
+  echo "$message" | tls_client "key=client.key,cert=client.crt"
 
   assert_fail "grep $message $clamd_recu"
 }
@@ -98,7 +98,7 @@ test_par_defaut_ne_journalise_pas_les_informations_recues () {
   sleep "$DELAI"
 
   message="foo"
-  echo "$message" | openssl_client -key client.key -cert client.crt
+  echo "$message" | tls_client "key=client.key,cert=client.crt"
 
   assert_fail "grep $message socat.in.log"
 }
@@ -112,7 +112,7 @@ test_peut_journaliser_les_informations_recues () {
   sleep "$DELAI"
 
   message="foo"
-  echo "$message" | openssl_client -key client.key -cert client.crt
+  echo "$message" | tls_client "key=client.key,cert=client.crt"
 
   assert "grep $message socat.in.log"
 }
